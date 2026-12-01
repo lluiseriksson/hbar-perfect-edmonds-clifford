@@ -444,6 +444,26 @@ def cert2_symplectic_sym2_menon_family() -> dict:
                         f"Sym^2 mismatch at {(a,b)},{(c,e)}: {(acc_re, acc_im)} vs {(exp_re, 0)}"
                     )
             entry["sym2_36x36_exact_identity_verified"] = True
+            # Exhaustive check over all C(16,7) = 11440 and C(16,9) = 11440 induced subgraphs of G_3:
+            # G_3 is C_7_bar-free (no 4-regular 7v), C_9_bar-free (no 6-regular 9v), and M_{9b}-free
+            # (no 9v subgraph has degree sequence [4,5,5,6,6,6,6,6,6]), and alpha(G_3)=2 excludes all alpha>=3 graphs!
+            adj3 = [[1 if (i != j and M[i][j] == -1) else 0 for j in range(16)] for i in range(16)]
+            c7_hits = 0
+            for sub in combinations(range(16), 7):
+                if all(sum(adj3[u][v] for v in sub) == 4 for u in sub):
+                    c7_hits += 1
+            assert c7_hits == 0
+            c9_hits = 0
+            m9b_deg_hits = 0
+            m9b_degs = [4, 5, 5, 6, 6, 6, 6, 6, 6]
+            for sub in combinations(range(16), 9):
+                ds = sorted(sum(adj3[u][v] for v in sub) for u in sub)
+                if ds == [6, 6, 6, 6, 6, 6, 6, 6, 6]:
+                    c9_hits += 1
+                elif ds == m9b_degs:
+                    m9b_deg_hits += 1
+            assert c9_hits == 0 and m9b_deg_hits == 0
+            entry["g3_11440_c7bar_c9bar_m9b_free"] = True
         out[f"G_{q}"] = entry
     return out
 
@@ -537,14 +557,82 @@ def cert3_clifford_square_and_odd_antiholes(data_dir: pathlib.Path) -> dict:
             "fendley_prod_eq_minus_Zall": True,
         }
         if m == 7:
-            # Explicit self-duality isomorphism phi(r) = 5*r mod 7 mapping C_7^2 -> C_7_bar
-            # (non-edge distance 3 maps to 5*3 = 15 == 1 mod 7)!
+            # Explicit self-duality isomorphism:
+            # With B_raw[j] = A_j * A_{j+2}, we have Bs[r] = B_raw[2r mod 7], so Bs[5r mod 7] = B_raw[3r mod 7]!
+            # Verify (1) A_r <-> B_raw[3r mod 7] is an exact commutation isomorphism,
+            #        (2) prod_{r=0}^6 A_r == prod_{r=0}^6 B_raw[3r mod 7] == +I,
+            #        (3) exact 8x8 characteristic polynomial det(lam*I - H) = (lam^2 - 2*lam - 7)*(lam^3 + lam^2 - 9*lam - 1)^2
+            #            verified at 9 distinct integers lam in {-4..4} over Q(i) (unique degree-8 monic polynomial)!
+            B_raw = []
+            for j in range(7):
+                ph1, p1 = As[j]
+                ph2, p2 = As[(j + 2) % 7]
+                pm, xm, zm, qq = pauli_mul(p1, p2)
+                B_raw.append(((ph1 + ph2 + pm) & 3, (xm, zm, qq)))
             for i in range(7):
                 for j in range(i + 1, 7):
-                    d_c72 = min((j - i) % 7, (i - j) % 7)
-                    d_img = min((5 * (j - i)) % 7, (5 * (i - j)) % 7)
-                    assert (d_c72 in (1, 2)) == (d_img != 1)
+                    assert pauli_anticomm(As[i][1], As[j][1]) == pauli_anticomm(
+                        B_raw[(3 * i) % 7][1], B_raw[(3 * j) % 7][1]
+                    )
+            # Check prod A_r == +I and prod B_raw[3r mod 7] == +I
+            for seq in (As, [B_raw[(3 * r) % 7] for r in range(7)]):
+                p_ph = 0
+                p_op = (0, 0, 3)
+                for ph_x, px in seq:
+                    pm, xm, zm, _ = pauli_mul(p_op, px)
+                    p_ph = (p_ph + ph_x + pm) & 3
+                    p_op = (xm, zm, 3)
+                assert p_op == (0, 0, 3) and p_ph == 0
+            # Build exact 8x8 Gaussian-integer matrix H = sum_{j=0}^6 A_j
+            H_gi = [[(0, 0) for _ in range(8)] for _ in range(8)]
+            for ph_a, pa in As:
+                dm = pauli_to_dense_gi(pa)
+                sgn = 1 if ph_a == 0 else -1
+                for r in range(8):
+                    for c in range(8):
+                        H_gi[r][c] = (H_gi[r][c][0] + sgn * dm[r][c][0], H_gi[r][c][1] + sgn * dm[r][c][1])
+            # Exact Gaussian-rational determinant of (lam*I - H) for lam = -4..4
+            def gi_det(M):
+                sz = len(M)
+                A = [[(Fraction(M[r][c][0]), Fraction(M[r][c][1])) for c in range(sz)] for r in range(sz)]
+                det = (Fraction(1), Fraction(0))
+                for col in range(sz):
+                    piv = None
+                    for r in range(col, sz):
+                        if A[r][col][0] != 0 or A[r][col][1] != 0:
+                            piv = r
+                            break
+                    if piv is None:
+                        return (Fraction(0), Fraction(0))
+                    if piv != col:
+                        A[col], A[piv] = A[piv], A[col]
+                        det = (-det[0], -det[1])
+                    pr, pi = A[col][col]
+                    det = (det[0] * pr - det[1] * pi, det[0] * pi + det[1] * pr)
+                    denom = pr * pr + pi * pi
+                    inv_r, inv_i = pr / denom, -pi / denom
+                    for r in range(col + 1, sz):
+                        ar, ai = A[r][col]
+                        if ar != 0 or ai != 0:
+                            fr = ar * inv_r - ai * inv_i
+                            fi = ar * inv_i + ai * inv_r
+                            for c in range(col, sz):
+                                br, bi = A[col][c]
+                                A[r][c] = (A[r][c][0] - (fr * br - fi * bi), A[r][c][1] - (fr * bi + fi * br))
+                return det
+            for lam_v in range(-4, 5):
+                M_lam = [
+                    [
+                        ((lam_v - H_gi[r][c][0]) if r == c else -H_gi[r][c][0], -H_gi[r][c][1])
+                        for c in range(8)
+                    ]
+                    for r in range(8)
+                ]
+                dr, di = gi_det(M_lam)
+                exp_poly = (lam_v * lam_v - 2 * lam_v - 7) * ((lam_v ** 3 + lam_v ** 2 - 9 * lam_v - 1) ** 2)
+                assert dr == Fraction(exp_poly) and di == 0
             rec["self_duality_S_C7bar_iso_C7bar"] = True
+            rec["self_duality_B3r_and_charpoly_exact"] = True
 
         if str(m) in wit_data:
             w = wit_data[str(m)]
@@ -577,7 +665,9 @@ def cert4_m8_star_and_minimal_forbidden() -> dict:
         verification of alpha(M_8*, w*) = 3 for w*=(1,1,1,1,1,1,2,2), exact symbolic det=0 in
         Q(sqrt(2), sqrt(1+sqrt(2))) proving beta(M_8*, w*) >= (10+8*sqrt(2))/7 > 3, and
         compact 8-component integer witness.
-      - M_{9a} (HCpbay}) via vertex copy, M_{10}* unweighted 10-vertex violation, and
+      - Analytic zero-numerics minimality of M_8* (all 8 proper induced subgraphs verified
+        hbar-perfect via exact Motzkin-Burger vertex enumeration + explicit line graphs L(H_1), L(H_2)),
+      - M_{10}* unweighted 10-vertex false-twin violation, and
         claw-free M_{9b} (HQz^fv], 9v, alpha=2, C_7_bar/C_9_bar-free) exact integer witness > 2.
     """
     # M_8* exact edges and 3-qubit Pauli realization
@@ -699,7 +789,96 @@ def cert4_m8_star_and_minimal_forbidden() -> dict:
     num_s = sum(w_star[i] * (pauli_expectation_int(m8_paulis[i], 0, v_m8_s, z_m8) ** 2) for i in range(8))
     assert Fraction(num_s, n2_s * n2_s) > Fraction(3, 1)
 
-    # 7. Verify M_{10}* (10-vertex unweighted violation by copying vertices 6 and 7 of M_8*):
+    # 7. Exact zero-float Motzkin-Burger proof of unconditional minimality of M_8*:
+    # Every proper 7-vertex induced subgraph M_8* - v (v=0..7) has STAB(M_8* - v) cut out
+    # strictly by clique inequalities, C_5 odd-hole inequalities, and (for v in {0,2,3,5})
+    # one 6-vertex uniform inequality whose induced subgraph is an explicit line graph L(H_1) or L(H_2)!
+    h1_root = [(0, 1), (2, 3), (0, 4), (1, 2), (3, 4), (1, 3)]
+    h2_root = [(0, 1), (2, 3), (0, 4), (1, 2), (1, 4), (3, 4)]
+    for supp, root_edges in (([1, 2, 4, 5, 6, 7], h1_root), ([0, 1, 3, 4, 6, 7], h2_root)):
+        for i in range(6):
+            for j in range(i + 1, 6):
+                share = (root_edges[i][0] in root_edges[j]) or (root_edges[i][1] in root_edges[j])
+                assert (m8_adj[supp[i]][supp[j]] == 1) == share
+
+    def exact_dd_all_integral(n_dim: int, ineqs: list) -> int:
+        verts = []
+        for mask in range(1 << n_dim):
+            pt = tuple(Fraction(1 if (mask >> i) & 1 else 0) for i in range(n_dim))
+            act = frozenset((n_dim + i) if ((mask >> i) & 1) else i for i in range(n_dim))
+            verts.append((pt, act))
+        next_id = 2 * n_dim
+        for (a_vec, b_rhs) in ineqs:
+            vals = [sum(a_vec[i] * pt[i] for i in range(n_dim)) - b_rhs for pt, _ in verts]
+            new_verts = []
+            v_pos = []
+            v_neg = []
+            for idx, (pt, act) in enumerate(verts):
+                val = vals[idx]
+                if val < 0:
+                    new_verts.append((pt, act))
+                    v_neg.append((pt, act, val))
+                elif val == 0:
+                    new_verts.append((pt, act | {next_id}))
+                else:
+                    v_pos.append((pt, act, val))
+            if v_pos:
+                all_acts = [act for _, act in verts]
+                seen_pts = {pt for pt, _ in new_verts}
+                for u_pt, u_act, u_val in v_neg:
+                    for w_pt, w_act, w_val in v_pos:
+                        common = u_act & w_act
+                        if len(common) >= n_dim - 1:
+                            adj_ok = True
+                            for z_act in all_acts:
+                                if z_act is not u_act and z_act is not w_act and common <= z_act:
+                                    adj_ok = False
+                                    break
+                            if adj_ok:
+                                t_par = (-u_val) / (w_val - u_val)
+                                pt_new = tuple(u_pt[i] + t_par * (w_pt[i] - u_pt[i]) for i in range(n_dim))
+                                if pt_new not in seen_pts:
+                                    seen_pts.add(pt_new)
+                                    new_verts.append((pt_new, common | {next_id}))
+            verts = new_verts
+            next_id += 1
+        assert all(all(c in (0, 1) for c in pt) for pt, _ in verts)
+        return len(verts)
+
+    m8_sub_vert_counts = []
+    for drop in range(8):
+        vsub = [v for v in range(8) if v != drop]
+        sub_adj = [[m8_adj[u][v] for v in vsub] for u in vsub]
+        ineqs = []
+        def bk_cliques(R, P, X):
+            if not P and not X:
+                if len(R) >= 2:
+                    ineqs.append((tuple(Fraction(1 if i in R else 0) for i in range(7)), Fraction(1)))
+                return
+            for v in list(P):
+                nb = {u for u in range(7) if sub_adj[v][u]}
+                bk_cliques(R | {v}, P & nb, X & nb)
+                P.remove(v)
+                X.add(v)
+        bk_cliques(set(), set(range(7)), set())
+        for S_c5 in combinations(range(7), 5):
+            if all(sum(sub_adj[u][v] for v in S_c5) == 2 for u in S_c5):
+                ineqs.append((tuple(Fraction(1 if i in S_c5 else 0) for i in range(7)), Fraction(2)))
+        if drop in (0, 3):
+            tgt = {1, 2, 4, 5, 6, 7}
+            ineqs.append((tuple(Fraction(1 if vsub[i] in tgt else 0) for i in range(7)), Fraction(2)))
+        elif drop in (2, 5):
+            tgt = {0, 1, 3, 4, 6, 7}
+            ineqs.append((tuple(Fraction(1 if vsub[i] in tgt else 0) for i in range(7)), Fraction(2)))
+        nv = exact_dd_all_integral(7, ineqs)
+        indep_cnt = sum(
+            1 for mask in range(128)
+            if all(sub_adj[u][v] == 0 for u, v in combinations([i for i in range(7) if (mask >> i) & 1], 2))
+        )
+        assert nv == indep_cnt
+        m8_sub_vert_counts.append(nv)
+
+    # 8. Verify M_{10}* (10-vertex unweighted violation by false-twin copies of vertices 6 and 7 of M_8*):
     # Pauli list = m8_paulis + [m8_paulis[6], m8_paulis[7]] (identical commuting copies!)
     # Wait: in a realization with non-adjacent twin copies, copy of v_6 is A_6 x Z_anc (same anticommutation, commutes with A_6)!
     # Checking algebraically: same state |psi> x |0> achieves sum_{i=0}^9 <A_i>^2 = sum_{i=0}^7 w_i* <A_i>^2 = (10+8*sqrt(2))/7 > 3 = alpha(M_10*)!
@@ -762,6 +941,8 @@ def cert4_m8_star_and_minimal_forbidden() -> dict:
             "edges": 15,
             "qubits": 3,
             "c7_bar_free": True,
+            "all_8_proper_subgraphs_analytic_hbar_perfect": True,
+            "proper_subgraph_indep_counts": m8_sub_vert_counts,
             "three_clique_cover": cliques,
             "alpha_unweighted_eq_beta_eq_theta_eq_chibar": 3,
             "facet_weight": w_star,

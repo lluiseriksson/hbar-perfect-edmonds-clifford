@@ -190,12 +190,13 @@ theorem menon_conservation_implies_beta_le_t (S Jsq t : Int)
   have hmul : t * Jsq ≥ 0 := Int.mul_nonneg ht hJ
   omega
 
-/-- Theorem 9: Exact integer exponent dominance of lexicographic powers `G_3^{[r]}` (`N=16^r`, ratio `4/3`)
-    over `L(K_5)^{[r]}` (`N=10^r`, ratio `5/4`) and `C_5^{[r]}` (`N=5^r`, ratio `sqrt(5)/2`):
-    `16^4 < 10^5` and `(4/3)^4 > (5/4)^5` prove `log_16(4/3) > log_10(5/4)`, while
-    `10^2 < 5^3` and `(5/4)^4 > (5/4)^3` (more sharply `(5/4)^4 > (5/4)^3` and `(5/4)^2 > 5/4` ->
-    `(5/4)^4 = 625/256 > 125/64 = (sqrt(5)/2)^6`!) prove `log_10(5/4) > log_5(sqrt(5)/2)`. -/
+/-- Theorem 9: Exact integer exponent dominance of lexicographic powers:
+    `log_64(8/5) > log_16(4/3) > log_10(5/4) > log_5(sqrt(5)/2)`.
+    `64^2 = 16^3` and `(8/5)^2 = 64/25 > 64/27 = (4/3)^3` (`27 > 25`) prove `log_64(8/5) > log_16(4/3)`;
+    `16^4 < 10^5` and `(4/3)^4 > (5/4)^5` prove `log_16(4/3) > log_10(5/4)`;
+    `10^2 < 5^3` and `(5/4)^4 = 625/256 > 125/64 = (sqrt(5)/2)^6` prove `log_10(5/4) > log_5(sqrt(5)/2)`. -/
 theorem lexicographic_exponent_hierarchy :
+    (64 ^ 2 : Nat) = 16 ^ 3 ∧ (27 : Nat) > 25 ∧
     (16 ^ 4 : Nat) < 10 ^ 5 ∧ (4 ^ 4 * 4 ^ 5 : Nat) > 3 ^ 4 * 5 ^ 5 ∧
     (10 ^ 2 : Nat) < 5 ^ 3 ∧ (5 ^ 4 * 4 ^ 3 : Nat) > 4 ^ 4 * 5 ^ 3 := by
   decide
@@ -499,10 +500,28 @@ theorem menon_q3_hadamard_exact :
    fun i hi j hj => allBelow_sound 16 (g3MatchCountOk i)
      (allBelow_sound 16 (fun a => allBelow 16 (g3MatchCountOk a)) rfl i hi) j hj⟩
 
+/-- Theorem 22: Both 6-vertex non-h-perfect facet subgraphs arising inside the proper
+    induced subgraphs of `M_8*`, namely `M_8*[{1,2,4,5,6,7}]` and `M_8*[{0,1,3,4,6,7}]`,
+    are exact line graphs of 5-vertex, 6-edge simple graphs `H_1` and `H_2` (subgraphs of `L(K_5)`),
+    proving them unconditionally hbar-perfect via Theorem 2.1 (Edmonds-Majorana). -/
+def edgeShare (e1 e2 : Nat × Nat) : Bool :=
+  e1.1 == e2.1 || e1.1 == e2.2 || e1.2 == e2.1 || e1.2 == e2.2
+
+theorem m8_star_6v_facets_are_line_graphs :
+    let s1 : Array Nat := #[1, 2, 4, 5, 6, 7]
+    let h1 : Array (Nat × Nat) := #[(0, 1), (2, 3), (0, 4), (1, 2), (3, 4), (1, 3)]
+    let s2 : Array Nat := #[0, 1, 3, 4, 6, 7]
+    let h2 : Array (Nat × Nat) := #[(0, 1), (2, 3), (0, 4), (1, 2), (1, 4), (3, 4)]
+    (∀ i j : Fin 6, i ≠ j →
+      m8Adj (s1.getD i.val 0) (s1.getD j.val 0) = edgeShare (h1.getD i.val (0, 0)) (h1.getD j.val (0, 0))) ∧
+    (∀ i j : Fin 6, i ≠ j →
+      m8Adj (s2.getD i.val 0) (s2.getD j.val 0) = edgeShare (h2.getD i.val (0, 0)) (h2.getD j.val (0, 0))) := by
+  decide
+
 end HbarPerfect
 
 -- =========================================================================
--- Axiom Audit (21 public theorems, 0 sorry, 0 Classical.choice, 0 ofReduceBool)
+-- Axiom Audit (22 public theorems, 0 sorry, 0 Classical.choice, 0 ofReduceBool)
 -- =========================================================================
 #print axioms HbarPerfect.zsqrt2_c7bar_fixed_point
 #print axioms HbarPerfect.zsqrt2_c7bar_beta_gt_two
@@ -525,3 +544,4 @@ end HbarPerfect
 #print axioms HbarPerfect.m9b_alpha_eq_two_and_c7bar_free
 #print axioms HbarPerfect.m9b_integer_quantum_witness_gt_two
 #print axioms HbarPerfect.menon_q3_hadamard_exact
+#print axioms HbarPerfect.m8_star_6v_facets_are_line_graphs

@@ -110,7 +110,8 @@
       "lovasz_theta": "8/3",
       "theta_over_beta": "4/3",
       "commuting_witness_size": 2,
-      "sym2_36x36_exact_identity_verified": true
+      "sym2_36x36_exact_identity_verified": true,
+      "g3_11440_c7bar_c9bar_m9b_free": true
     },
     "G_4": {
       "q": 4,
@@ -160,6 +161,7 @@
       "topological_prod_B_eq_plus_I": true,
       "fendley_prod_eq_minus_Zall": true,
       "self_duality_S_C7bar_iso_C7bar": true,
+      "self_duality_B3r_and_charpoly_exact": true,
       "witness_norm_sq": 40195,
       "witness_exact_num": 3382816882,
       "witness_exact_den": 1615638025,
@@ -222,6 +224,17 @@
       "edges": 15,
       "qubits": 3,
       "c7_bar_free": true,
+      "all_8_proper_subgraphs_analytic_hbar_perfect": true,
+      "proper_subgraph_indep_counts": [
+        21,
+        19,
+        18,
+        18,
+        19,
+        21,
+        23,
+        23
+      ],
       "three_clique_cover": [
         [
           0,
@@ -325,5 +338,5 @@
     "forbidden_imports": [],
     "ast_pure_zero_float": true
   },
-  "master_sha256": "b5c20c21eec833df9b1c125d3493b8b83d207fd58653b554bcda956a13940d09"
+  "master_sha256": "a8d6749b02f4cb896a2f8078727b21b57b96a826d75fc0a87f8939dffcfc3579"
 }

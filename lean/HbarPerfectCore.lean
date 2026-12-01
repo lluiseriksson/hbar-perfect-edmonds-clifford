@@ -466,34 +466,38 @@ def g3Ops : Array (Nat × Nat) :=
   #[(4, 0), (2, 0), (0, 2), (0, 4), (7, 2), (7, 4), (5, 6), (3, 6),
     (6, 3), (6, 5), (4, 7), (2, 7), (3, 7), (5, 7), (7, 5), (7, 3)]
 
-def g3SignedEntry (i j : Nat) : Int :=
-  if i == j then 1
+/-- `true` iff the signed Menon Hadamard entry `M_{ij} = +1` (diagonal or commuting pair),
+    `false` iff `M_{ij} = -1` (anticommuting edge of `G_3 = Clebsch_bar`). -/
+def g3EntryPlus (i j : Nat) : Bool :=
+  if i == j then true
   else
     let (x1, z1) := g3Ops.getD i (0, 0)
     let (x2, z2) := g3Ops.getD j (0, 0)
-    if pauliAnticomm3 x1 z1 x2 z2 then -1 else 1
+    !(pauliAnticomm3 x1 z1 x2 z2)
 
 /-- Theorem 21: Exact `16 x 16` regular symmetric Hadamard identity for `G_3 = Clebsch_bar`:
-    `M^2 = 16 * I_16`, `M * 1 = -4 * 1`, and every `P in F_3` anticommutes with `J_3 = YYI` `(6, 6)`. -/
+    (1) every `P in F_3` anticommutes with `J_3 = YYI` `(6, 6)`,
+    (2) every row of `M = J - 2A` has exactly `6` entries `+1` and `10` entries `-1` (`M * 1 = -4 * 1`, `k = 10`),
+    (3) any two distinct rows of `M` agree in exactly `8` of `16` coordinates (`M^2 = 16 * I_16`). -/
 def g3AntiJ3 (i : Nat) : Bool :=
   let (x, z) := g3Ops.getD i (0, 0)
   pauliAnticomm3 x z 6 6
 
-def g3RowSumOk (i : Nat) : Bool :=
-  sumBelow 16 (fun j => g3SignedEntry i j) == -4
+def g3RowPlusCountOk (i : Nat) : Bool :=
+  sumBelowNat 16 (fun j => if g3EntryPlus i j then 1 else 0) == 6
 
-def g3DotOk (i j : Nat) : Bool :=
-  sumBelow 16 (fun k => g3SignedEntry i k * g3SignedEntry j k) == (if i == j then 16 else 0)
+def g3MatchCountOk (i j : Nat) : Bool :=
+  sumBelowNat 16 (fun k => if g3EntryPlus i k == g3EntryPlus j k then 1 else 0) == (if i == j then 16 else 8)
 
 set_option maxRecDepth 200000 in
 theorem menon_q3_hadamard_exact :
     (∀ i, i < 16 → g3AntiJ3 i = true) ∧
-    (∀ i, i < 16 → g3RowSumOk i = true) ∧
-    (∀ i, i < 16 → ∀ j, j < 16 → g3DotOk i j = true) :=
+    (∀ i, i < 16 → g3RowPlusCountOk i = true) ∧
+    (∀ i, i < 16 → ∀ j, j < 16 → g3MatchCountOk i j = true) :=
   ⟨allBelow_sound 16 g3AntiJ3 rfl,
-   allBelow_sound 16 g3RowSumOk rfl,
-   fun i hi j hj => allBelow_sound 16 (g3DotOk i)
-     (allBelow_sound 16 (fun a => allBelow 16 (g3DotOk a)) rfl i hi) j hj⟩
+   allBelow_sound 16 g3RowPlusCountOk rfl,
+   fun i hi j hj => allBelow_sound 16 (g3MatchCountOk i)
+     (allBelow_sound 16 (fun a => allBelow 16 (g3MatchCountOk a)) rfl i hi) j hj⟩
 
 end HbarPerfect
 

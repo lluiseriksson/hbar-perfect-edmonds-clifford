@@ -38,9 +38,9 @@ def make_fig1() -> None:
     ax1.axhline(math.sqrt(5) / 2.0, color="#1e8449", ls="-.", lw=1.4, label=r"Odd hole $C_5$ ($h$-perfect): $\sqrt{5}/2 \approx 1.118$")
 
     ax1.annotate(r"$\overline{\mathrm{Clebsch}}$: $\frac{4}{3}$ ($N\!=\!16$)",
-                 xy=(3, 4/3), xytext=(2.82, 1.50),
+                 xy=(3.04, 4/3), xytext=(3.48, 1.32),
                  arrowprops=dict(arrowstyle="->", color="#154360", lw=0.9),
-                 fontsize=8.2, color="#154360", fontweight="bold")
+                 fontsize=8.2, color="#154360", fontweight="bold", va="center")
     for q_v, r_v, lbl, dx, dy in [
         (4, 8/5, r"$\frac{8}{5}$ ($N\!=\!64$)", -0.58, 0.08),
         (5, 16/9, r"$\frac{16}{9}$ ($N\!=\!256$)", -0.68, 0.08),

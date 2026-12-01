@@ -37,8 +37,11 @@ def make_fig1() -> None:
     ax1.axhline(1.25, color="#b03a2e", ls=":", lw=1.5, label=r"Line graph $L(K_5) = \overline{P_{10}}$ ($\hbar$-perfect): $5/4 = 1.25$")
     ax1.axhline(math.sqrt(5) / 2.0, color="#1e8449", ls="-.", lw=1.4, label=r"Odd hole $C_5$ ($h$-perfect): $\sqrt{5}/2 \approx 1.118$")
 
+    ax1.annotate(r"$\overline{\mathrm{Clebsch}}$: $\frac{4}{3}$ ($N\!=\!16$)",
+                 xy=(3, 4/3), xytext=(2.82, 1.50),
+                 arrowprops=dict(arrowstyle="->", color="#154360", lw=0.9),
+                 fontsize=8.2, color="#154360", fontweight="bold")
     for q_v, r_v, lbl, dx, dy in [
-        (3, 4/3, r"$\overline{\mathrm{Clebsch}}$: $\frac{4}{3}$ ($N\!=\!16$)", 0.14, 0.04),
         (4, 8/5, r"$\frac{8}{5}$ ($N\!=\!64$)", -0.58, 0.08),
         (5, 16/9, r"$\frac{16}{9}$ ($N\!=\!256$)", -0.68, 0.08),
     ]:
@@ -134,7 +137,9 @@ def make_fig2() -> None:
         dy = 0.24 if y > 0 else -0.26
         dx = -0.05 if x < 0 else (0.05 if x > 0 else 0.0)
         if v == 4:
-            dy = 0.21
+            dy = 0.22
+        elif v == 1:
+            dx, dy = 0.34, -0.02
         ax1.text(x + dx, y + dy, labels[v].split("\n")[1] + (" (w=2)" if is_w2 else ""),
                  ha="center", va="center", fontsize=8.0, color="#7b241c" if is_w2 else "#1b4f72",
                  fontweight="bold" if is_w2 else "normal")
@@ -144,10 +149,10 @@ def make_fig2() -> None:
     ax1.plot([], [], "--", color="#95a5a6", lw=1.2, label="Remaining 8 anticommutation edges")
     ax1.scatter([], [], s=80, c="#c0392b", edgecolors="#1c2833", label=r"Weight-2 vertices $6, 7$ in $w^*$")
     ax1.set_xlim(-1.95, 1.95)
-    ax1.set_ylim(-1.45, 1.35)
+    ax1.set_ylim(-1.35, 1.35)
     ax1.axis("off")
     ax1.set_title(r"(a) Unique 8-Vertex Minimal $M_8^*$ (GCrdrk, 3 Qubits)")
-    ax1.legend(loc="lower center", bbox_to_anchor=(0.5, -0.06), frameon=True, fontsize=8.0, ncol=1)
+    ax1.legend(loc="lower center", bbox_to_anchor=(0.5, -0.10), frameon=True, fontsize=8.0, ncol=1)
 
     # Panel (b): Relative quantum excess (beta(G,w) / alpha(G,w) - 1) in percent!
     names = [
@@ -166,8 +171,8 @@ def make_fig2() -> None:
         ((10.0 + 8.0 * math.sqrt(2.0)) / 21.0 - 1.0) * 100.0,
         ((10.0 + 8.0 * math.sqrt(2.0)) / 21.0 - 1.0) * 100.0,
         ((10.0 + 8.0 * math.sqrt(2.0)) / 21.0 - 1.0) * 100.0,
-        (2.02915391 / 2.0 - 1.0) * 100.0,
-        (2.05750455 / 2.0 - 1.0) * 100.0,
+        (5087724.0 / (2.0 * 2509056.0) - 1.0) * 100.0,
+        (3305802606.0 / (2.0 * 1606807225.0) - 1.0) * 100.0,
         ((9.0 + 4.0 * math.sqrt(2.0)) / 14.0 - 1.0) * 100.0,
     ]
     colors = ["#1e8449", "#1e8449", "#c0392b", "#d35400", "#d35400", "#8e44ad", "#b03a2e", "#7b241c"]
@@ -177,17 +182,17 @@ def make_fig2() -> None:
     ax2.set_yticklabels(names, fontsize=8.6)
     ax2.set_xlabel(r"Quantum excess $(\beta(G, w)/\alpha(G, w) - 1)$ [%]")
     ax2.set_title(r"(b) Exact Forbidden-Subgraph Violations ($n \leq 10$)")
-    ax2.set_xlim(0, 5.8)
+    ax2.set_xlim(0, 6.2)
     ax2.grid(True, axis="x", alpha=0.25, ls=":")
 
     annots = [
-        "0.00% (exact)",
-        "0.00% (3-clique cover!)",
+        "0.000% (exact)",
+        "0.000% (3-clique cover!)",
         "+1.494%  [(10+8√2)/21]",
         "+1.494%  (copy of v6)",
         "+1.494%  (copy of v6,v7)",
-        "+1.458%  (α=2, non-antihole)",
-        "+2.875%  (3-local Majorana)",
+        "+1.387%  (cert. α=2, non-antihole)",
+        "+2.869%  (cert. 3-local Majorana)",
         "+4.692%  [(9+4√2)/14]",
     ]
     for bar, txt in zip(bars, annots):

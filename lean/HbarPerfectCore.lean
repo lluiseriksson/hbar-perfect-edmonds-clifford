@@ -105,26 +105,26 @@ theorem menon_srg_parameters_identity (t : Nat) (ht : t ≥ 2) :
     let k := 2 * t * t + t
     let lam := t * t + t
     k * (k - lam - 1) = lam * (N - k - 1) := by
-  have hsub1 : 2 * t * t + t - (t * t + t) - 1 = t * t - 1 := by omega
-  have hsub2 : 4 * t * t - (2 * t * t + t) - 1 = 2 * t * t - t - 1 := by omega
+  dsimp only
+  have h4 : 4 * t * t = 4 * (t * t) := Nat.mul_assoc 4 t t
+  have h2 : 2 * t * t = 2 * (t * t) := Nat.mul_assoc 2 t t
+  rw [h4, h2]
   have ht2 : t * t ≥ 4 := by
     calc t * t ≥ 2 * 2 := Nat.mul_le_mul ht ht
       _ = 4 := rfl
-  have h2t2 : 2 * t * t ≥ t + 1 := by
-    have : t * t ≥ t := Nat.le_mul_self t
-    omega
-  dsimp only
+  have hts : t * t ≥ t := Nat.le_mul_self t
+  have hsub1 : 2 * (t * t) + t - (t * t + t) - 1 = t * t - 1 := by omega
+  have hsub2 : 4 * (t * t) - (2 * (t * t) + t) - 1 = 2 * (t * t) - t - 1 := by omega
   rw [hsub1, hsub2]
   have hint :
-      ((2 * t * t + t : Nat) : Int) * ((t * t - 1 : Nat) : Int) =
-      ((t * t + t : Nat) : Int) * ((2 * t * t - t - 1 : Nat) : Int) := by
-    have hmul2 : ((2 * t * t : Nat) : Int) = 2 * ((t : Int) * (t : Int)) := by
-      rw [Int.natCast_mul, Int.natCast_mul, Int.mul_assoc]; rfl
-    have hc1 : ((t * t - 1 : Nat) : Int) = ((t : Int) * (t : Int)) - 1 := by omega
-    have hc2 : ((2 * t * t - t - 1 : Nat) : Int) = 2 * ((t : Int) * (t : Int)) - (t : Int) - 1 := by omega
-    have hc3 : ((2 * t * t + t : Nat) : Int) = 2 * ((t : Int) * (t : Int)) + (t : Int) := by omega
-    have hc4 : ((t * t + t : Nat) : Int) = (t : Int) * (t : Int) + (t : Int) := by omega
-    rw [hc1, hc2, hc3, hc4]
+      ((2 * (t * t) + t : Nat) : Int) * ((t * t - 1 : Nat) : Int) =
+      ((t * t + t : Nat) : Int) * ((2 * (t * t) - t - 1 : Nat) : Int) := by
+    have hmul : ((t * t : Nat) : Int) = (t : Int) * (t : Int) := Int.natCast_mul t t
+    have hc1 : ((t * t - 1 : Nat) : Int) = ((t * t : Nat) : Int) - 1 := by omega
+    have hc2 : ((2 * (t * t) - t - 1 : Nat) : Int) = 2 * ((t * t : Nat) : Int) - (t : Int) - 1 := by omega
+    have hc3 : ((2 * (t * t) + t : Nat) : Int) = 2 * ((t * t : Nat) : Int) + (t : Int) := by omega
+    have hc4 : ((t * t + t : Nat) : Int) = ((t * t : Nat) : Int) + (t : Int) := by omega
+    rw [hc1, hc2, hc3, hc4, hmul]
     let z : Int := (t : Int)
     let a : Int := z * z
     have hL : (2 * a + z) * (a - 1) = 2 * (a * a) + z * a - 2 * a - z := by

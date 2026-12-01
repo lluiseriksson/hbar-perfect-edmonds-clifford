@@ -1,0 +1,41 @@
+name: Hbar-Perfect Formal & Exact Verification CI
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  python-exact:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install pytest
+        run: pip install pytest
+      - name: Run AST-Pure Zero-Float Exact Verification & Adversarial Tests
+        run: |
+          python python/verify_hbar_clifford.py
+          pytest -v python/test_hbar_clifford.py
+
+  lean4:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install elan & Lean 4.36.0
+        run: |
+          curl https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -sSf | sh -s -- -y --default-toolchain leanprover/lean4:v4.36.0
+          echo "$HOME/.elan/bin" >> $GITHUB_PATH
+      - name: Compile HbarPerfectCore.lean with -DwarningAsError=true & Audit Axioms
+        run: |
+          cd lean
+          lean -DwarningAsError=true HbarPerfectCore.lean > axiom_output.txt
+          cat axiom_output.txt
+          if grep -E "Classical\.choice|Lean\.ofReduceBool|sorryAx" axiom_output.txt; then
+            echo "FORBIDDEN AXIOM DETECTED!"
+            exit 1
+          fi
+          echo "ALL LEAN 4.36.0 THEOREMS VERIFIED CLEANLY (0 sorry, 0 warnings, 0 Classical.choice, 0 ofReduceBool)!"

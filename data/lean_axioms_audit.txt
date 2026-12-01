@@ -1,6 +1,6 @@
-# Lean 4.36.0 Axiom Audit Log (GitHub Actions CI Run #46696086652, commit b7e01ee)
+# Lean 4.36.0 Axiom Audit Log (GitHub Actions CI Run #46707121935, commit f80c13f)
 # Command: lean -DwarningAsError=true HbarPerfectCore.lean
-# Result: 21/21 theorems verified, 0 sorry, 0 warnings, 0 Classical.choice, 0 Lean.ofReduceBool
+# Result: 22/22 theorems verified, 0 sorry, 0 warnings, 0 Classical.choice, 0 Lean.ofReduceBool
 
 'HbarPerfect.zsqrt2_c7bar_fixed_point' does not depend on any axioms
 'HbarPerfect.zsqrt2_c7bar_beta_gt_two' does not depend on any axioms
@@ -23,4 +23,5 @@
 'HbarPerfect.m9b_alpha_eq_two_and_c7bar_free' depends on axioms: [propext, Quot.sound]
 'HbarPerfect.m9b_integer_quantum_witness_gt_two' depends on axioms: [propext]
 'HbarPerfect.menon_q3_hadamard_exact' depends on axioms: [propext, Quot.sound]
+'HbarPerfect.m8_star_6v_facets_are_line_graphs' depends on axioms: [propext]
 ALL LEAN 4.36.0 THEOREMS VERIFIED CLEANLY (0 sorry, 0 warnings, 0 Classical.choice, 0 ofReduceBool)!

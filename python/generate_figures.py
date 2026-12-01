@@ -37,12 +37,13 @@ def make_fig1() -> None:
     ax1.axhline(1.25, color="#b03a2e", ls=":", lw=1.5, label=r"Line graph $L(K_5) = \overline{P_{10}}$ ($\hbar$-perfect): $5/4 = 1.25$")
     ax1.axhline(math.sqrt(5) / 2.0, color="#1e8449", ls="-.", lw=1.4, label=r"Odd hole $C_5$ ($h$-perfect): $\sqrt{5}/2 \approx 1.118$")
 
-    for q_v, r_v, lbl in [(3, 4/3, r"$\overline{\mathrm{Clebsch}}$" + "\n" + r"$\frac{4}{3}$ ($N\!=\!16$)"),
-                          (4, 8/5, r"$\frac{8}{5}$ ($N\!=\!64$)"),
-                          (5, 16/9, r"$\frac{16}{9}$ ($N\!=\!256$)")]:
-        dy = -0.14 if q_v == 3 else 0.06
-        ax1.annotate(lbl, xy=(q_v, r_v), xytext=(q_v + 0.12, r_v + dy),
-                     fontsize=8.3, color="#154360", fontweight="bold")
+    for q_v, r_v, lbl, dx, dy in [
+        (3, 4/3, r"$\overline{\mathrm{Clebsch}}$: $\frac{4}{3}$ ($N\!=\!16$)", 0.14, 0.04),
+        (4, 8/5, r"$\frac{8}{5}$ ($N\!=\!64$)", -0.58, 0.08),
+        (5, 16/9, r"$\frac{16}{9}$ ($N\!=\!256$)", -0.68, 0.08),
+    ]:
+        ax1.annotate(lbl, xy=(q_v, r_v), xytext=(q_v + dx, r_v + dy),
+                     fontsize=8.2, color="#154360", fontweight="bold")
 
     ax1.set_xlabel(r"Qubit count $q$ ($N = 4^{q-1}$ vertices for $\mathcal{G}_q$)")
     ax1.set_ylabel(r"Lovász-to-Pauli ratio $\vartheta(G) / \beta(G)$")
@@ -145,7 +146,7 @@ def make_fig2() -> None:
     ax1.set_xlim(-1.95, 1.95)
     ax1.set_ylim(-1.45, 1.35)
     ax1.axis("off")
-    ax1.set_title(r"(a) Unique 8-Vertex Minimal $M_8^*$ ($\texttt{GCrdrk}$, 3 Qubits)")
+    ax1.set_title(r"(a) Unique 8-Vertex Minimal $M_8^*$ (GCrdrk, 3 Qubits)")
     ax1.legend(loc="lower center", bbox_to_anchor=(0.5, -0.06), frameon=True, fontsize=8.0, ncol=1)
 
     # Panel (b): Relative quantum excess (beta(G,w) / alpha(G,w) - 1) in percent!

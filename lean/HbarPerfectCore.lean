@@ -52,10 +52,9 @@ theorem m8_star_exact_zsqrt2_ratio :
 
 /-- Theorem 4: Discrete odd-set blossom bound from a real skew-symmetric contraction:
     if `k` singular-value pairs `s_1, ..., s_k` each satisfy `s_j <= D` (with the `(2k+1)`-th
-    eigenvalue identically zero), then `2 * sum_{j} s_j <= ((2k+1) - 1) * D`. -/
+    eigenvalue identically zero), then `sum_{j} s_j <= k * D`. -/
 theorem blossom_odd_set_from_rank (D : Nat) :
     ∀ (xs : List Nat), (∀ x ∈ xs, x ≤ D) → xs.foldl (· + ·) 0 ≤ xs.length * D := by
-  intro xs
   have hgen : ∀ (ys : List Nat) (acc : Nat),
       (∀ x ∈ ys, x ≤ D) → ys.foldl (· + ·) acc ≤ acc + ys.length * D := by
     intro ys
@@ -68,9 +67,10 @@ theorem blossom_odd_set_from_rank (D : Nat) :
       have hy : y ≤ D := hall y (List.mem_cons_self ..)
       have hrest : ∀ x ∈ rest, x ≤ D := fun x hx => hall x (List.mem_cons_of_mem _ hx)
       have h1 := ih (acc + y) hrest
+      have hmul : (rest.length + 1) * D = rest.length * D + D := Nat.succ_mul rest.length D
       simp only [List.foldl_cons, List.length_cons]
       omega
-  intro hall
+  intro xs hall
   have h0 := hgen xs 0 hall
   omega
 
@@ -113,43 +113,37 @@ theorem menon_srg_parameters_identity (t : Nat) (ht : t ≥ 2) :
   have h2t2 : 2 * t * t ≥ t + 1 := by
     have : t * t ≥ t := Nat.le_mul_self t
     omega
-  -- Prove exact polynomial identity by clearing subtraction via Int
   dsimp only
   rw [hsub1, hsub2]
   have hint :
       ((2 * t * t + t : Nat) : Int) * ((t * t - 1 : Nat) : Int) =
       ((t * t + t : Nat) : Int) * ((2 * t * t - t - 1 : Nat) : Int) := by
+    have hmul2 : ((2 * t * t : Nat) : Int) = 2 * ((t : Int) * (t : Int)) := by
+      rw [Int.natCast_mul, Int.natCast_mul, Int.mul_assoc]; rfl
     have hc1 : ((t * t - 1 : Nat) : Int) = ((t : Int) * (t : Int)) - 1 := by omega
-    have hc2 : ((2 * t * t - t - 1 : Nat) : Int) = 2 * (t : Int) * (t : Int) - (t : Int) - 1 := by omega
-    have hc3 : ((2 * t * t + t : Nat) : Int) = 2 * (t : Int) * (t : Int) + (t : Int) := by omega
+    have hc2 : ((2 * t * t - t - 1 : Nat) : Int) = 2 * ((t : Int) * (t : Int)) - (t : Int) - 1 := by omega
+    have hc3 : ((2 * t * t + t : Nat) : Int) = 2 * ((t : Int) * (t : Int)) + (t : Int) := by omega
     have hc4 : ((t * t + t : Nat) : Int) = (t : Int) * (t : Int) + (t : Int) := by omega
     rw [hc1, hc2, hc3, hc4]
-    -- Expand both sides in Int: both equal 2t^4 + t^3 - 2t^2 - t
     let z : Int := (t : Int)
-    have hL : (2 * z * z + z) * (z * z - 1) =
-              2 * z * z * (z * z) + z * (z * z) - 2 * z * z - z := by
-      rw [Int.add_mul, Int.mul_sub, Int.mul_sub, Int.mul_one, Int.mul_one]
+    let a : Int := z * z
+    have hL : (2 * a + z) * (a - 1) = 2 * (a * a) + z * a - 2 * a - z := by
+      rw [Int.add_mul, Int.mul_sub, Int.mul_sub, Int.mul_one, Int.mul_one, Int.mul_assoc]
       omega
-    have hR : (z * z + z) * (2 * z * z - z - 1) =
-              2 * z * z * (z * z) + z * (z * z) - 2 * z * z - z := by
-      have hm1 : z * z * (2 * z * z) = 2 * z * z * (z * z) := by
-        calc z * z * (2 * z * z) = (z * z) * (2 * (z * z)) := by rw [Int.mul_assoc 2 z z]
-          _ = 2 * ((z * z) * (z * z)) := by rw [Int.mul_left_comm]
-          _ = 2 * (z * z) * (z * z) := by rw [Int.mul_assoc]
-          _ = 2 * z * z * (z * z) := by rw [Int.mul_assoc 2 z z]
-      have hm2 : z * (2 * z * z) = 2 * (z * (z * z)) := by
-        calc z * (2 * z * z) = z * (2 * (z * z)) := by rw [Int.mul_assoc 2 z z]
-          _ = 2 * (z * (z * z)) := by rw [Int.mul_left_comm]
-      have hm3 : z * z * z = z * (z * z) := Int.mul_assoc z z z
+    have hR : (a + z) * (2 * a - z - 1) = 2 * (a * a) + z * a - 2 * a - z := by
+      have hm1 : a * (2 * a) = 2 * (a * a) := by rw [Int.mul_left_comm]
+      have hm2 : z * (2 * a) = 2 * (z * a) := by rw [Int.mul_left_comm]
+      have hm3 : a * z = z * a := Int.mul_comm a z
+      have hm4 : z * z = a := rfl
       rw [Int.add_mul, Int.mul_sub, Int.mul_sub, Int.mul_sub, Int.mul_sub,
-          Int.mul_one, Int.mul_one, hm1, hm2, hm3]
+          Int.mul_one, Int.mul_one, hm1, hm2, hm3, hm4]
       omega
     exact hL.trans hR.symm
-  exact Int.ofNat.inj (by simpa [Int.ofNat_mul] using hint)
+  exact Int.ofNat.inj (by simpa [Int.natCast_mul] using hint)
 
 /-- Theorem 7: Exact Lovasz-theta formula and strict monotonicity of `theta(G_q)/beta(G_q) = 2t/(t+1)`:
     `(N * t) * (t + 1) = (2 * t^2) * (k + t)` and `2t / (t+1) < 2(t+1) / (t+2) < 2`. -/
-theorem menon_srg_lovasz_theta_formula (t : Nat) (ht : t ≥ 2) :
+theorem menon_srg_lovasz_theta_formula (t : Nat) :
     let N := 4 * t * t
     let k := 2 * t * t + t
     (N * t) * (t + 1) = (2 * t * t) * (k + t) ∧
@@ -277,16 +271,44 @@ theorem c7bar_cubic_majorana_graph_exact :
       pauliAnticomm3 x1 z1 x2 z2 = (dist7 i.val j.val != 2) := by
   decide
 
+/-- Pure structural-recursion boolean universal quantifier on `0..n-1` (zero Classical.choice!). -/
+def allBelow : Nat → (Nat → Bool) → Bool
+  | 0, _ => true
+  | n + 1, p => p n && allBelow n p
+
+def anyBelow : Nat → (Nat → Bool) → Bool
+  | 0, _ => false
+  | n + 1, p => p n || anyBelow n p
+
+def sumBelow : Nat → (Nat → Int) → Int
+  | 0, _ => 0
+  | n + 1, f => f n + sumBelow n f
+
+def sumBelowNat : Nat → (Nat → Nat) → Nat
+  | 0, _ => 0
+  | n + 1, f => f n + sumBelowNat n f
+
+theorem allBelow_sound (n : Nat) (p : Nat → Bool) (h : allBelow n p = true) :
+    ∀ i, i < n → p i = true := by
+  induction n with
+  | zero => intro i hi; omega
+  | succ m ih =>
+    simp only [allBelow, Bool.and_eq_true] at h
+    intro i hi
+    by_cases heq : i = m
+    · subst heq; exact h.1
+    · exact ih h.2 i (by omega)
+
 /-- Theorem 12: Exhaustive verification over all `2^7 = 128` vertex subsets that `alpha(C_7_bar) = 2`. -/
-theorem c7bar_alpha_eq_two :
-    ∀ mask : Fin 128,
-      let inS (v : Fin 7) : Bool := ((mask.val >>> v.val) &&& 1) == 1
-      let indep : Bool := (List.finRange 7).all fun u =>
-        (List.finRange 7).all fun v =>
-          !(inS u && inS v && (u != v) && (dist7 u.val v.val != 2))
-      let sz : Nat := (List.finRange 7).foldl (fun acc v => acc + if inS v then 1 else 0) 0
-      indep = true → sz ≤ 2 := by
-  decide
+def c7barMaskOk (mask : Nat) : Bool :=
+  let inS (v : Nat) : Bool := ((mask >>> v) &&& 1) == 1
+  let indep : Bool := allBelow 7 fun u =>
+    allBelow 7 fun v => !(inS u && inS v && (u != v) && (dist7 u v != 2))
+  let sz : Nat := sumBelowNat 7 fun v => if inS v then 1 else 0
+  !indep || (sz ≤ 2)
+
+theorem c7bar_alpha_eq_two : ∀ mask, mask < 128 → c7barMaskOk mask = true :=
+  allBelow_sound 128 c7barMaskOk rfl
 
 /-- Theorem 13: Unconditional zero-axiom Lean 4 proof that `beta(C_7_bar) > 2 = alpha(C_7_bar)`
     via the explicit 3-qubit Gaussian-integer quantum state `psi_7` (`||psi_7||^2 = 378`):
@@ -345,26 +367,28 @@ theorem m8_star_three_clique_cover :
 
 /-- Theorem 16: `M_8*` is `C_7_bar`-free: every 7-vertex induced subgraph of `M_8*`
     fails 4-regularity (whereas `C_7_bar` is 4-regular). -/
-theorem m8_star_c7bar_free :
-    ∀ drop : Fin 8,
-      let degIn (u : Fin 8) : Nat :=
-        (List.finRange 8).foldl (fun acc v =>
-          acc + if v != drop && m8Adj u.val v.val then 1 else 0) 0
-      (List.finRange 8).any (fun u => u != drop && degIn u != 4) = true := by
-  decide
+def m8DropNon4Reg (drop : Nat) : Bool :=
+  anyBelow 8 fun u =>
+    (u != drop) && (sumBelowNat 8 (fun v => if v != drop && m8Adj u v then 1 else 0) != 4)
+
+theorem m8_star_c7bar_free : ∀ drop, drop < 8 → m8DropNon4Reg drop = true :=
+  allBelow_sound 8 m8DropNon4Reg rfl
 
 /-- Theorem 17: Exhaustive verification over all `2^8 = 256` vertex subsets of `M_8*`:
     both unweighted `alpha(M_8*, 1) <= 3` and facet-weighted `alpha(M_8*, w*) <= 3`
     (with `{0, 1, 2}` attaining `3`). -/
+def m8MaskWeightedOk (mask : Nat) : Bool :=
+  let inS (v : Nat) : Bool := ((mask >>> v) &&& 1) == 1
+  let indep : Bool := allBelow 8 fun u =>
+    allBelow 8 fun v => !(inS u && inS v && m8Adj u v)
+  let wSum : Nat := sumBelowNat 8 fun v => if inS v then m8Weight v else 0
+  !indep || (wSum ≤ 3)
+
+set_option maxRecDepth 200000 in
 theorem m8_star_weighted_alpha_eq_three :
-    (∀ mask : Fin 256,
-      let inS (v : Fin 8) : Bool := ((mask.val >>> v.val) &&& 1) == 1
-      let indep : Bool := (List.finRange 8).all fun u =>
-        (List.finRange 8).all fun v => !(inS u && inS v && m8Adj u.val v.val)
-      let wSum : Nat := (List.finRange 8).foldl (fun acc v => acc + if inS v then m8Weight v.val else 0) 0
-      indep = true → wSum ≤ 3) ∧
-    m8Adj 0 1 = false ∧ m8Adj 0 2 = false ∧ m8Adj 1 2 = false := by
-  decide
+    (∀ mask, mask < 256 → m8MaskWeightedOk mask = true) ∧
+    m8Adj 0 1 = false ∧ m8Adj 0 2 = false ∧ m8Adj 1 2 = false :=
+  ⟨allBelow_sound 256 m8MaskWeightedOk rfl, rfl, rfl, rfl⟩
 
 /-- Theorem 18: Unconditional zero-axiom Lean 4 proof that `beta(M_8*, w*) > 3 = alpha(M_8*, w*)`
     via the explicit purely real 8-component integer state `v = [11, 4, -3, -4, -1, -4, -3, 6]`
@@ -397,21 +421,27 @@ def m9bAdj (u v : Nat) : Bool :=
 
 /-- Theorem 19: Exhaustive verification over all `2^9 = 512` subsets that `alpha(M_{9b}) = 2`
     (hence claw-free), `|E(M_{9b})| = 25 != 27 = |E(C_9_bar)|`, and `M_{9b}` is `C_7_bar`-free. -/
+def m9bMaskOk (mask : Nat) : Bool :=
+  let inS (v : Nat) : Bool := ((mask >>> v) &&& 1) == 1
+  let indep : Bool := allBelow 9 fun u =>
+    allBelow 9 fun v => !(inS u && inS v && m9bAdj u v)
+  let sz : Nat := sumBelowNat 9 fun v => if inS v then 1 else 0
+  !indep || (sz ≤ 2)
+
+def m9bDropPairNon4Reg (d1 d2 : Nat) : Bool :=
+  (d1 ≥ d2) || anyBelow 9 fun u =>
+    (u != d1) && (u != d2) &&
+    (sumBelowNat 9 (fun v => if v != d1 && v != d2 && m9bAdj u v then 1 else 0) != 4)
+
+set_option maxRecDepth 400000 in
 theorem m9b_alpha_eq_two_and_c7bar_free :
-    (∀ mask : Fin 512,
-      let inS (v : Fin 9) : Bool := ((mask.val >>> v.val) &&& 1) == 1
-      let indep : Bool := (List.finRange 9).all fun u =>
-        (List.finRange 9).all fun v => !(inS u && inS v && m9bAdj u.val v.val)
-      let sz : Nat := (List.finRange 9).foldl (fun acc v => acc + if inS v then 1 else 0) 0
-      indep = true → sz ≤ 2) ∧
-    ((List.finRange 9).foldl (fun acc u =>
-      acc + (List.finRange 9).foldl (fun a2 v => a2 + if m9bAdj u.val v.val then 1 else 0) 0) 0 = 50) ∧
-    (∀ d1 d2 : Fin 9, d1.val < d2.val →
-      let degIn (u : Fin 9) : Nat :=
-        (List.finRange 9).foldl (fun acc v =>
-          acc + if v != d1 && v != d2 && m9bAdj u.val v.val then 1 else 0) 0
-      (List.finRange 9).any (fun u => u != d1 && u != d2 && degIn u != 4) = true) := by
-  decide
+    (∀ mask, mask < 512 → m9bMaskOk mask = true) ∧
+    (sumBelowNat 9 (fun u => sumBelowNat 9 (fun v => if m9bAdj u v then 1 else 0)) = 50) ∧
+    (∀ d1, d1 < 9 → ∀ d2, d2 < 9 → m9bDropPairNon4Reg d1 d2 = true) :=
+  ⟨allBelow_sound 512 m9bMaskOk rfl,
+   rfl,
+   fun d1 hd1 d2 hd2 => allBelow_sound 9 (m9bDropPairNon4Reg d1)
+     (allBelow_sound 9 (fun a => allBelow 9 (m9bDropPairNon4Reg a)) rfl d1 hd1) d2 hd2⟩
 
 /-- Theorem 20: Unconditional zero-axiom Lean 4 proof that `beta(M_{9b}) > 2 = alpha(M_{9b})`
     via the explicit 3-qubit Gaussian-integer quantum state `psi_{9b}` (`||psi_{9b}||^2 = 399`):
@@ -445,16 +475,25 @@ def g3SignedEntry (i j : Nat) : Int :=
 
 /-- Theorem 21: Exact `16 x 16` regular symmetric Hadamard identity for `G_3 = Clebsch_bar`:
     `M^2 = 16 * I_16`, `M * 1 = -4 * 1`, and every `P in F_3` anticommutes with `J_3 = YYI` `(6, 6)`. -/
+def g3AntiJ3 (i : Nat) : Bool :=
+  let (x, z) := g3Ops.getD i (0, 0)
+  pauliAnticomm3 x z 6 6
+
+def g3RowSumOk (i : Nat) : Bool :=
+  sumBelow 16 (fun j => g3SignedEntry i j) == -4
+
+def g3DotOk (i j : Nat) : Bool :=
+  sumBelow 16 (fun k => g3SignedEntry i k * g3SignedEntry j k) == (if i == j then 16 else 0)
+
+set_option maxRecDepth 200000 in
 theorem menon_q3_hadamard_exact :
-    (∀ i : Fin 16,
-      let (x, z) := g3Ops.getD i.val (0, 0)
-      pauliAnticomm3 x z 6 6 = true) ∧
-    (∀ i : Fin 16,
-      (List.finRange 16).foldl (fun acc j => acc + g3SignedEntry i.val j.val) 0 = -4) ∧
-    (∀ i j : Fin 16,
-      (List.finRange 16).foldl (fun acc k => acc + g3SignedEntry i.val k.val * g3SignedEntry j.val k.val) 0 =
-        if i == j then 16 else 0) := by
-  decide
+    (∀ i, i < 16 → g3AntiJ3 i = true) ∧
+    (∀ i, i < 16 → g3RowSumOk i = true) ∧
+    (∀ i, i < 16 → ∀ j, j < 16 → g3DotOk i j = true) :=
+  ⟨allBelow_sound 16 g3AntiJ3 rfl,
+   allBelow_sound 16 g3RowSumOk rfl,
+   fun i hi j hj => allBelow_sound 16 (g3DotOk i)
+     (allBelow_sound 16 (fun a => allBelow 16 (g3DotOk a)) rfl i hi) j hj⟩
 
 end HbarPerfect
 

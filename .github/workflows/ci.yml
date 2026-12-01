@@ -31,9 +31,9 @@ jobs:
           echo "$HOME/.elan/bin" >> $GITHUB_PATH
       - name: Compile HbarPerfectCore.lean with -DwarningAsError=true & Audit Axioms
         run: |
+          set -o pipefail
           cd lean
-          lean -DwarningAsError=true HbarPerfectCore.lean > axiom_output.txt
-          cat axiom_output.txt
+          lean -DwarningAsError=true HbarPerfectCore.lean 2>&1 | tee axiom_output.txt
           if grep -E "Classical\.choice|Lean\.ofReduceBool|sorryAx" axiom_output.txt; then
             echo "FORBIDDEN AXIOM DETECTED!"
             exit 1
